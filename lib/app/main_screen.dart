@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:idearadar/app/localization/app_localization.dart';
+import 'package:idearadar/app/localization/circle_localization.dart';
+import 'package:idearadar/features/circle/presentation/circle_screen.dart';
 import 'package:idearadar/app/localization/problem_localization.dart';
 import 'package:idearadar/app/localization/question_localization.dart';
 import 'package:idearadar/features/dashboard/presentation/dashboard_screen.dart';
@@ -28,6 +30,7 @@ class _MainScreenState extends State<MainScreen> {
           ProblemsScreen(repository: widget.repository),
           QuestionsScreen(repository: widget.repository),
           DashboardScreen(repository: widget.repository),
+          CircleScreen(repository: widget.repository, active: _index == 3),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -48,6 +51,12 @@ class _MainScreenState extends State<MainScreen> {
             icon: const Icon(Icons.lightbulb_outline),
             selectedIcon: const Icon(Icons.lightbulb),
             label: tr(context, 'ideas'),
+          ),
+          NavigationDestination(
+            key: const Key('my_circle_tab'),
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups),
+            label: ctx(context, 'tab'),
           ),
         ],
       ),
