@@ -1,3 +1,4 @@
+import 'package:idearadar/features/circle/data/circle_repository.dart';
 import 'package:idearadar/features/ideas/domain/idea.dart';
 import 'package:idearadar/features/ideas/domain/idea_assumption.dart';
 import 'package:idearadar/features/ideas/domain/idea_note.dart';
@@ -8,7 +9,7 @@ import 'package:idearadar/features/problems/domain/problem_question_link.dart';
 import 'package:idearadar/features/questions/domain/question.dart';
 import 'package:idearadar/features/questions/domain/question_idea_link.dart';
 
-abstract interface class IdeaRepository {
+abstract interface class IdeaRepository implements CircleRepository {
   Future<void> initialize();
 
   Future<List<Idea>> getIdeas();
