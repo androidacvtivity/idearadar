@@ -22,6 +22,7 @@ class _CircleScreenState extends State<CircleScreen> {
   List<Circle> _circles = [];
   Map<String, Set<String>> _membership = {};
   String? _circleId;
+  final _searchController = TextEditingController();
   String _query = '';
   bool _loading = true;
   bool _failed = false;
@@ -39,6 +40,12 @@ class _CircleScreenState extends State<CircleScreen> {
     if (widget.active && (!oldWidget.active || oldWidget.repository != widget.repository)) {
       _load();
     }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -147,6 +154,7 @@ class _CircleScreenState extends State<CircleScreen> {
                     const SizedBox(height: 16),
                     TextField(
                       key: const Key('circle_search_field'),
+                      controller: _searchController,
                       onChanged: (value) => setState(() => _query = value),
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search),
