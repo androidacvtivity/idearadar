@@ -1,3 +1,9 @@
+import 'package:idearadar/features/circle/domain/person.dart';
+import 'package:idearadar/features/circle/domain/circle.dart';
+import 'package:idearadar/features/circle/domain/person_circle_link.dart';
+import 'package:idearadar/features/circle/domain/person_problem_link.dart';
+import 'package:idearadar/features/circle/domain/person_question_link.dart';
+import 'package:idearadar/features/circle/domain/person_idea_link.dart';
 import 'package:idearadar/features/ideas/data/idea_database.dart';
 import 'package:idearadar/features/ideas/data/idea_repository.dart';
 import 'package:idearadar/features/ideas/domain/idea.dart';
@@ -722,5 +728,283 @@ class SqliteIdeaRepository implements IdeaRepository {
 
   DateTime? _optionalDate(Object? value) {
     return value == null ? null : DateTime.parse(value as String);
+  }
+
+  @override
+  Future<List<Person>> getPeople() async {
+    final database = await _ideaDatabase.database;
+    final rows = await database.query(IdeaDatabase.peopleTable, orderBy: 'name COLLATE NOCASE, id');
+    return rows.map((row) => Person(
+      id: row['id']! as String,
+      name: row['name']! as String,
+      occupation: row['occupation']! as String,
+      domain: row['domain']! as String,
+      locality: row['locality']! as String,
+      howMet: row['how_met']! as String,
+      interests: row['interests']! as String,
+      skills: row['skills']! as String,
+      phone: row['phone']! as String,
+      email: row['email']! as String,
+      notes: row['notes']! as String,
+      createdAt: DateTime.parse(row['created_at']! as String),
+      updatedAt: DateTime.parse(row['updated_at']! as String),
+    )).toList(growable: false);
+  }
+
+  Map<String, Object?> _personToMap(Person value) {
+    if (value.id.trim().isEmpty || value.name.trim().isEmpty) {
+      throw ArgumentError('ID and name must not be empty');
+    }
+    return {
+      'id': value.id,
+      'name': value.name,
+      'occupation': value.occupation,
+      'domain': value.domain,
+      'locality': value.locality,
+      'how_met': value.howMet,
+      'interests': value.interests,
+      'skills': value.skills,
+      'phone': value.phone,
+      'email': value.email,
+      'notes': value.notes,
+      'created_at': value.createdAt.toIso8601String(),
+      'updated_at': value.updatedAt.toIso8601String(),
+    };
+  }
+
+  @override
+  Future<void> addPerson(Person value) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.peopleTable, _personToMap(value));
+  }
+
+  @override
+  Future<void> updatePerson(Person value) async {
+    final database = await _ideaDatabase.database;
+    final count = await database.update(IdeaDatabase.peopleTable, _personToMap(value), where: 'id = ?', whereArgs: [value.id]);
+    if (count != 1) throw StateError('Person not found: ${value.id}');
+  }
+
+  @override
+  Future<void> deletePerson(String id) async {
+    final database = await _ideaDatabase.database;
+    final count = await database.delete(IdeaDatabase.peopleTable, where: 'id = ?', whereArgs: [id]);
+    if (count != 1) throw StateError('Person not found: $id');
+  }
+
+  @override
+  Future<List<Circle>> getCircles() async {
+    final database = await _ideaDatabase.database;
+    final rows = await database.query(IdeaDatabase.circlesTable, orderBy: 'name COLLATE NOCASE, id');
+    return rows.map((row) => Circle(
+      id: row['id']! as String,
+      name: row['name']! as String,
+      createdAt: DateTime.parse(row['created_at']! as String),
+      updatedAt: DateTime.parse(row['updated_at']! as String),
+    )).toList(growable: false);
+  }
+
+  Map<String, Object?> _circleToMap(Circle value) {
+    if (value.id.trim().isEmpty || value.name.trim().isEmpty) {
+      throw ArgumentError('ID and name must not be empty');
+    }
+    return {
+      'id': value.id,
+      'name': value.name,
+      'created_at': value.createdAt.toIso8601String(),
+      'updated_at': value.updatedAt.toIso8601String(),
+    };
+  }
+
+  @override
+  Future<void> addCircle(Circle value) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.circlesTable, _circleToMap(value));
+  }
+
+  @override
+  Future<void> updateCircle(Circle value) async {
+    final database = await _ideaDatabase.database;
+    final count = await database.update(IdeaDatabase.circlesTable, _circleToMap(value), where: 'id = ?', whereArgs: [value.id]);
+    if (count != 1) throw StateError('Circle not found: ${value.id}');
+  }
+
+  @override
+  Future<void> deleteCircle(String id) async {
+    final database = await _ideaDatabase.database;
+    final count = await database.delete(IdeaDatabase.circlesTable, where: 'id = ?', whereArgs: [id]);
+    if (count != 1) throw StateError('Circle not found: $id');
+  }
+
+  @override
+  Future<List<PersonCircleLink>> getPersonCircleLinks({String? personId, String? circleId}) async {
+    final database = await _ideaDatabase.database;
+    final filters = <String>[];
+    final args = <Object?>[];
+    if (personId != null) {
+      filters.add('person_id = ?');
+      args.add(personId);
+    }
+    if (circleId != null) {
+      filters.add('circle_id = ?');
+      args.add(circleId);
+    }
+    final rows = await database.query(
+      IdeaDatabase.personCircleLinksTable,
+      where: filters.isEmpty ? null : filters.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'person_id, circle_id',
+    );
+    return rows.map((row) => PersonCircleLink(
+      personId: row['person_id']! as String,
+      circleId: row['circle_id']! as String,
+    )).toList(growable: false);
+  }
+
+  @override
+  Future<void> addPersonCircleLink(PersonCircleLink link) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.personCircleLinksTable, {
+      'person_id': link.personId,
+      'circle_id': link.circleId,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  @override
+  Future<void> deletePersonCircleLink(String personId, String circleId) async {
+    final database = await _ideaDatabase.database;
+    await database.delete(IdeaDatabase.personCircleLinksTable, where: 'person_id = ? AND circle_id = ?', whereArgs: [personId, circleId]);
+  }
+
+  @override
+  Future<List<PersonProblemLink>> getPersonProblemLinks({String? personId, String? problemId}) async {
+    final database = await _ideaDatabase.database;
+    final filters = <String>[];
+    final args = <Object?>[];
+    if (personId != null) {
+      filters.add('person_id = ?');
+      args.add(personId);
+    }
+    if (problemId != null) {
+      filters.add('problem_id = ?');
+      args.add(problemId);
+    }
+    final rows = await database.query(
+      IdeaDatabase.personProblemLinksTable,
+      where: filters.isEmpty ? null : filters.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'created_at DESC, person_id, problem_id',
+    );
+    return rows.map((row) => PersonProblemLink(
+      personId: row['person_id']! as String,
+      problemId: row['problem_id']! as String,
+      context: row['context']! as String,
+      createdAt: DateTime.parse(row['created_at']! as String),
+    )).toList(growable: false);
+  }
+
+  @override
+  Future<void> addPersonProblemLink(PersonProblemLink link) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.personProblemLinksTable, {
+      'person_id': link.personId,
+      'problem_id': link.problemId,
+      'context': link.context,
+      'created_at': link.createdAt.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  @override
+  Future<void> deletePersonProblemLink(String personId, String problemId) async {
+    final database = await _ideaDatabase.database;
+    await database.delete(IdeaDatabase.personProblemLinksTable, where: 'person_id = ? AND problem_id = ?', whereArgs: [personId, problemId]);
+  }
+
+  @override
+  Future<List<PersonQuestionLink>> getPersonQuestionLinks({String? personId, String? questionId}) async {
+    final database = await _ideaDatabase.database;
+    final filters = <String>[];
+    final args = <Object?>[];
+    if (personId != null) {
+      filters.add('person_id = ?');
+      args.add(personId);
+    }
+    if (questionId != null) {
+      filters.add('question_id = ?');
+      args.add(questionId);
+    }
+    final rows = await database.query(
+      IdeaDatabase.personQuestionLinksTable,
+      where: filters.isEmpty ? null : filters.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'created_at DESC, person_id, question_id',
+    );
+    return rows.map((row) => PersonQuestionLink(
+      personId: row['person_id']! as String,
+      questionId: row['question_id']! as String,
+      context: row['context']! as String,
+      createdAt: DateTime.parse(row['created_at']! as String),
+    )).toList(growable: false);
+  }
+
+  @override
+  Future<void> addPersonQuestionLink(PersonQuestionLink link) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.personQuestionLinksTable, {
+      'person_id': link.personId,
+      'question_id': link.questionId,
+      'context': link.context,
+      'created_at': link.createdAt.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  @override
+  Future<void> deletePersonQuestionLink(String personId, String questionId) async {
+    final database = await _ideaDatabase.database;
+    await database.delete(IdeaDatabase.personQuestionLinksTable, where: 'person_id = ? AND question_id = ?', whereArgs: [personId, questionId]);
+  }
+
+  @override
+  Future<List<PersonIdeaLink>> getPersonIdeaLinks({String? personId, String? ideaId}) async {
+    final database = await _ideaDatabase.database;
+    final filters = <String>[];
+    final args = <Object?>[];
+    if (personId != null) {
+      filters.add('person_id = ?');
+      args.add(personId);
+    }
+    if (ideaId != null) {
+      filters.add('idea_id = ?');
+      args.add(ideaId);
+    }
+    final rows = await database.query(
+      IdeaDatabase.personIdeaLinksTable,
+      where: filters.isEmpty ? null : filters.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'created_at DESC, person_id, idea_id',
+    );
+    return rows.map((row) => PersonIdeaLink(
+      personId: row['person_id']! as String,
+      ideaId: row['idea_id']! as String,
+      context: row['context']! as String,
+      createdAt: DateTime.parse(row['created_at']! as String),
+    )).toList(growable: false);
+  }
+
+  @override
+  Future<void> addPersonIdeaLink(PersonIdeaLink link) async {
+    final database = await _ideaDatabase.database;
+    await database.insert(IdeaDatabase.personIdeaLinksTable, {
+      'person_id': link.personId,
+      'idea_id': link.ideaId,
+      'context': link.context,
+      'created_at': link.createdAt.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  @override
+  Future<void> deletePersonIdeaLink(String personId, String ideaId) async {
+    final database = await _ideaDatabase.database;
+    await database.delete(IdeaDatabase.personIdeaLinksTable, where: 'person_id = ? AND idea_id = ?', whereArgs: [personId, ideaId]);
   }
 }
