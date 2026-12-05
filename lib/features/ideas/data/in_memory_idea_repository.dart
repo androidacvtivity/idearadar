@@ -1,3 +1,9 @@
+import 'package:idearadar/features/circle/domain/person.dart';
+import 'package:idearadar/features/circle/domain/circle.dart';
+import 'package:idearadar/features/circle/domain/person_circle_link.dart';
+import 'package:idearadar/features/circle/domain/person_problem_link.dart';
+import 'package:idearadar/features/circle/domain/person_question_link.dart';
+import 'package:idearadar/features/circle/domain/person_idea_link.dart';
 import 'package:idearadar/features/ideas/data/idea_repository.dart';
 import 'package:idearadar/features/ideas/domain/idea.dart';
 import 'package:idearadar/features/ideas/domain/idea_assumption.dart';
@@ -78,6 +84,7 @@ class InMemoryIdeaRepository implements IdeaRepository {
     _assumptions.removeWhere((assumption) => assumption.ideaId == ideaId);
     _questionIdeaLinks.removeWhere((link) => link.ideaId == ideaId);
     _problemIdeaLinks.removeWhere((link) => link.ideaId == ideaId);
+    _personIdeaLinks.removeWhere((link) => link.ideaId == ideaId);
   }
 
   @override
@@ -212,6 +219,7 @@ class InMemoryIdeaRepository implements IdeaRepository {
     _questions.removeWhere((q) => q.id == questionId);
     _questionIdeaLinks.removeWhere((link) => link.questionId == questionId);
     _problemQuestionLinks.removeWhere((link) => link.questionId == questionId);
+    _personQuestionLinks.removeWhere((link) => link.questionId == questionId);
   }
 
   @override
@@ -276,6 +284,7 @@ class InMemoryIdeaRepository implements IdeaRepository {
     _problems.removeWhere((p) => p.id == problemId);
     _problemIdeaLinks.removeWhere((link) => link.problemId == problemId);
     _problemQuestionLinks.removeWhere((link) => link.problemId == problemId);
+    _personProblemLinks.removeWhere((link) => link.problemId == problemId);
   }
 
   @override
@@ -350,5 +359,235 @@ class InMemoryIdeaRepository implements IdeaRepository {
     _problemQuestionLinks.removeWhere(
       (link) => link.problemId == problemId && link.questionId == questionId,
     );
+  }
+
+  final _people = <Person>[];
+  final _circles = <Circle>[];
+  final _personCircleLinks = <PersonCircleLink>[];
+  final _personProblemLinks = <PersonProblemLink>[];
+  final _personQuestionLinks = <PersonQuestionLink>[];
+  final _personIdeaLinks = <PersonIdeaLink>[];
+
+  @override
+  Future<List<Person>> getPeople() async {
+    final values = List<Person>.of(_people);
+    values.sort((a, b) {
+      final order = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return order == 0 ? a.id.compareTo(b.id) : order;
+    });
+    return List.unmodifiable(values);
+  }
+
+  void _validatePerson(Person value) {
+    if (value.id.trim().isEmpty || value.name.trim().isEmpty) {
+      throw ArgumentError('ID and name must not be empty');
+    }
+  }
+
+  @override
+  Future<void> addPerson(Person value) async {
+    _validatePerson(value);
+    if (_people.any((item) => item.id == value.id)) {
+      throw StateError('Person already exists: ${value.id}');
+    }
+    _people.add(value);
+  }
+
+  @override
+  Future<void> updatePerson(Person value) async {
+    _validatePerson(value);
+    final index = _people.indexWhere((item) => item.id == value.id);
+    if (index < 0) throw StateError('Person not found: ${value.id}');
+    _people[index] = value;
+  }
+
+  @override
+  Future<void> deletePerson(String id) async {
+    final index = _people.indexWhere((item) => item.id == id);
+    if (index < 0) throw StateError('Person not found: $id');
+    _people.removeAt(index);
+    _personCircleLinks.removeWhere((link) => link.personId == id);
+    _personProblemLinks.removeWhere((link) => link.personId == id);
+    _personQuestionLinks.removeWhere((link) => link.personId == id);
+    _personIdeaLinks.removeWhere((link) => link.personId == id);
+  }
+
+  @override
+  Future<List<Circle>> getCircles() async {
+    final values = List<Circle>.of(_circles);
+    values.sort((a, b) {
+      final order = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return order == 0 ? a.id.compareTo(b.id) : order;
+    });
+    return List.unmodifiable(values);
+  }
+
+  void _validateCircle(Circle value) {
+    if (value.id.trim().isEmpty || value.name.trim().isEmpty) {
+      throw ArgumentError('ID and name must not be empty');
+    }
+  }
+
+  @override
+  Future<void> addCircle(Circle value) async {
+    _validateCircle(value);
+    if (_circles.any((item) => item.id == value.id)) {
+      throw StateError('Circle already exists: ${value.id}');
+    }
+    _circles.add(value);
+  }
+
+  @override
+  Future<void> updateCircle(Circle value) async {
+    _validateCircle(value);
+    final index = _circles.indexWhere((item) => item.id == value.id);
+    if (index < 0) throw StateError('Circle not found: ${value.id}');
+    _circles[index] = value;
+  }
+
+  @override
+  Future<void> deleteCircle(String id) async {
+    final index = _circles.indexWhere((item) => item.id == id);
+    if (index < 0) throw StateError('Circle not found: $id');
+    _circles.removeAt(index);
+    _personCircleLinks.removeWhere((link) => link.circleId == id);
+  }
+
+  @override
+  Future<List<PersonCircleLink>> getPersonCircleLinks({String? personId, String? circleId}) async {
+    final values = _personCircleLinks.where((link) =>
+      (personId == null || link.personId == personId) &&
+      (circleId == null || link.circleId == circleId)
+    ).toList();
+    values.sort((a, b) {
+      final personOrder = a.personId.compareTo(b.personId);
+      return personOrder == 0 ? a.circleId.compareTo(b.circleId) : personOrder;
+    });
+    return List.unmodifiable(values);
+  }
+
+  @override
+  Future<void> addPersonCircleLink(PersonCircleLink link) async {
+    if (!_people.any((value) => value.id == link.personId) ||
+        !_circles.any((value) => value.id == link.circleId)) {
+      throw StateError('Cannot link missing person or circle');
+    }
+    final index = _personCircleLinks.indexWhere((value) =>
+      value.personId == link.personId && value.circleId == link.circleId);
+    if (index >= 0) {
+      return;
+    } else {
+      _personCircleLinks.add(link);
+    }
+  }
+
+  @override
+  Future<void> deletePersonCircleLink(String personId, String circleId) async {
+    _personCircleLinks.removeWhere((link) => link.personId == personId && link.circleId == circleId);
+  }
+
+  @override
+  Future<List<PersonProblemLink>> getPersonProblemLinks({String? personId, String? problemId}) async {
+    final values = _personProblemLinks.where((link) =>
+      (personId == null || link.personId == personId) &&
+      (problemId == null || link.problemId == problemId)
+    ).toList();
+    values.sort((a, b) {
+      final dateOrder = b.createdAt.compareTo(a.createdAt);
+      if (dateOrder != 0) return dateOrder;
+      final personOrder = a.personId.compareTo(b.personId);
+      return personOrder == 0 ? a.problemId.compareTo(b.problemId) : personOrder;
+    });
+    return List.unmodifiable(values);
+  }
+
+  @override
+  Future<void> addPersonProblemLink(PersonProblemLink link) async {
+    if (!_people.any((value) => value.id == link.personId) ||
+        !_problems.any((value) => value.id == link.problemId)) {
+      throw StateError('Cannot link missing person or problem');
+    }
+    final index = _personProblemLinks.indexWhere((value) =>
+      value.personId == link.personId && value.problemId == link.problemId);
+    if (index >= 0) {
+      _personProblemLinks[index] = link;
+    } else {
+      _personProblemLinks.add(link);
+    }
+  }
+
+  @override
+  Future<void> deletePersonProblemLink(String personId, String problemId) async {
+    _personProblemLinks.removeWhere((link) => link.personId == personId && link.problemId == problemId);
+  }
+
+  @override
+  Future<List<PersonQuestionLink>> getPersonQuestionLinks({String? personId, String? questionId}) async {
+    final values = _personQuestionLinks.where((link) =>
+      (personId == null || link.personId == personId) &&
+      (questionId == null || link.questionId == questionId)
+    ).toList();
+    values.sort((a, b) {
+      final dateOrder = b.createdAt.compareTo(a.createdAt);
+      if (dateOrder != 0) return dateOrder;
+      final personOrder = a.personId.compareTo(b.personId);
+      return personOrder == 0 ? a.questionId.compareTo(b.questionId) : personOrder;
+    });
+    return List.unmodifiable(values);
+  }
+
+  @override
+  Future<void> addPersonQuestionLink(PersonQuestionLink link) async {
+    if (!_people.any((value) => value.id == link.personId) ||
+        !_questions.any((value) => value.id == link.questionId)) {
+      throw StateError('Cannot link missing person or question');
+    }
+    final index = _personQuestionLinks.indexWhere((value) =>
+      value.personId == link.personId && value.questionId == link.questionId);
+    if (index >= 0) {
+      _personQuestionLinks[index] = link;
+    } else {
+      _personQuestionLinks.add(link);
+    }
+  }
+
+  @override
+  Future<void> deletePersonQuestionLink(String personId, String questionId) async {
+    _personQuestionLinks.removeWhere((link) => link.personId == personId && link.questionId == questionId);
+  }
+
+  @override
+  Future<List<PersonIdeaLink>> getPersonIdeaLinks({String? personId, String? ideaId}) async {
+    final values = _personIdeaLinks.where((link) =>
+      (personId == null || link.personId == personId) &&
+      (ideaId == null || link.ideaId == ideaId)
+    ).toList();
+    values.sort((a, b) {
+      final dateOrder = b.createdAt.compareTo(a.createdAt);
+      if (dateOrder != 0) return dateOrder;
+      final personOrder = a.personId.compareTo(b.personId);
+      return personOrder == 0 ? a.ideaId.compareTo(b.ideaId) : personOrder;
+    });
+    return List.unmodifiable(values);
+  }
+
+  @override
+  Future<void> addPersonIdeaLink(PersonIdeaLink link) async {
+    if (!_people.any((value) => value.id == link.personId) ||
+        !_ideas.any((value) => value.id == link.ideaId)) {
+      throw StateError('Cannot link missing person or idea');
+    }
+    final index = _personIdeaLinks.indexWhere((value) =>
+      value.personId == link.personId && value.ideaId == link.ideaId);
+    if (index >= 0) {
+      _personIdeaLinks[index] = link;
+    } else {
+      _personIdeaLinks.add(link);
+    }
+  }
+
+  @override
+  Future<void> deletePersonIdeaLink(String personId, String ideaId) async {
+    _personIdeaLinks.removeWhere((link) => link.personId == personId && link.ideaId == ideaId);
   }
 }
