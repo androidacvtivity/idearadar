@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 class IdeaDatabase {
   static const databaseName = 'idearadar.db';
-  static const databaseVersion = 7;
+  static const databaseVersion = 8;
   static const ideasTable = 'ideas';
   static const notesTable = 'idea_notes';
   static const sourcesTable = 'idea_sources';
@@ -14,6 +14,13 @@ class IdeaDatabase {
   static const problemIdeaLinksTable = 'problem_idea_links';
   static const problemQuestionLinksTable = 'problem_question_links';
   static const appMetadataTable = 'app_metadata';
+
+  static const peopleTable = 'people';
+  static const circlesTable = 'circles';
+  static const personCircleLinksTable = 'person_circle_links';
+  static const personProblemLinksTable = 'person_problem_links';
+  static const personQuestionLinksTable = 'person_question_links';
+  static const personIdeaLinksTable = 'person_idea_links';
 
   Database? _database;
 
@@ -43,6 +50,7 @@ class IdeaDatabase {
         await _createProblemQuestionLinksTable(database);
         await _createAppMetadataTable(database);
         await _seedDemoData(database);
+        await _createCircleTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -66,6 +74,9 @@ class IdeaDatabase {
         if (oldVersion < 7) {
           await _createAppMetadataTable(database);
           await _seedDemoData(database);
+        }
+        if (oldVersion < 8) {
+          await _createCircleTables(database);
         }
       },
     );
@@ -420,6 +431,92 @@ class IdeaDatabase {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     await batch.commit(noResult: true);
+  }
+
+  static Future<void> _createCircleTables(Database database) async {
+    await database.execute('''
+      CREATE TABLE $peopleTable (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+        occupation TEXT NOT NULL DEFAULT '',
+        domain TEXT NOT NULL DEFAULT '',
+        locality TEXT NOT NULL DEFAULT '',
+        how_met TEXT NOT NULL DEFAULT '',
+        interests TEXT NOT NULL DEFAULT '',
+        skills TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE $circlesTable (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE $personCircleLinksTable (
+        person_id TEXT NOT NULL,
+        circle_id TEXT NOT NULL,
+        PRIMARY KEY (person_id, circle_id),
+        FOREIGN KEY (person_id) REFERENCES $peopleTable (id) ON DELETE CASCADE,
+        FOREIGN KEY (circle_id) REFERENCES $circlesTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_person_circle_links_circle
+      ON $personCircleLinksTable (circle_id)
+    ''');
+    await database.execute('''
+      CREATE TABLE $personProblemLinksTable (
+        person_id TEXT NOT NULL,
+        problem_id TEXT NOT NULL,
+        context TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (person_id, problem_id),
+        FOREIGN KEY (person_id) REFERENCES $peopleTable (id) ON DELETE CASCADE,
+        FOREIGN KEY (problem_id) REFERENCES $problemsTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_person_problem_links_problem
+      ON $personProblemLinksTable (problem_id)
+    ''');
+    await database.execute('''
+      CREATE TABLE $personQuestionLinksTable (
+        person_id TEXT NOT NULL,
+        question_id TEXT NOT NULL,
+        context TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (person_id, question_id),
+        FOREIGN KEY (person_id) REFERENCES $peopleTable (id) ON DELETE CASCADE,
+        FOREIGN KEY (question_id) REFERENCES $questionsTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_person_question_links_question
+      ON $personQuestionLinksTable (question_id)
+    ''');
+    await database.execute('''
+      CREATE TABLE $personIdeaLinksTable (
+        person_id TEXT NOT NULL,
+        idea_id TEXT NOT NULL,
+        context TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (person_id, idea_id),
+        FOREIGN KEY (person_id) REFERENCES $peopleTable (id) ON DELETE CASCADE,
+        FOREIGN KEY (idea_id) REFERENCES $ideasTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_person_idea_links_idea
+      ON $personIdeaLinksTable (idea_id)
+    ''');
   }
 
   Future<Database> get database async {
